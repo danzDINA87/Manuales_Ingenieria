@@ -1,0 +1,83 @@
+﻿/*General Style*/
+.gridview-custom {
+    background: white;
+    border-collapse: collapse;
+    margin: auto;
+    padding: 5px;
+    width: 100%;
+    -webkit-box-shadow: 0px 0px 2px 0px rgba(0,0,0,0.75);
+    -moz-box-shadow: 0px 0px 2px 0px rgba(0,0,0,0.75);
+    box-shadow: 0px 0px 2px 0px rgba(0,0,0,0.75);
+}
+/*/General Style*/
+
+
+.gridview-custom tr {
+    border-top: 1px solid #fff;
+    border-bottom: 1px solid #e7e7e7;
+    color: #666B85;
+    font-size: 12px;
+    font-weight: normal;
+    text-shadow: 0 1px 1px rgba(256, 256, 256, 0.1);
+}
+
+.gridview-custom.gridview-custom-hover tr:hover td {
+    background: #bbeaff;
+    color: #000;
+    border-bottom: 1px solid #fff;
+    border-top: 1px solid #22262e;
+}
+
+
+.gridview-custom tr:first-child {
+    border-top: none;
+    border-left: none;
+}
+
+.gridview-custom tr:last-child {
+    border-bottom: none;
+}
+
+.gridview-custom.gridview-custom-striped tr:nth-child(odd) td {
+    background: #f3f3f3;
+}
+
+.gridview-custom.gridview-custom-hover tr:nth-child(odd):hover td {
+    background: #d2ebf8;
+}
+
+.gridview-custom > tbody > tr > td {
+    background: #FFFFFF;
+    vertical-align: middle;
+    border: 1px dotted #C1C3D1 !important;
+    padding-left: 5px;
+    padding-right: 5px;
+}
+
+.gridview-custom > tbody > tr:first-child > td {
+    border-left: none;
+}
+
+/*Header Style*/
+.gridview-custom > tbody:first-child > tr > th {
+    color: #ffffff;
+    background: #ff4339;
+    font-size: 17px;
+    font-weight: 400;
+    padding: 3px 3px 3px 3px;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.1);
+    vertical-align: middle;
+    text-align: center;
+    border-top: 1px solid #dd4b39;
+    border-left: 1px solid #dd4b39;
+    border-bottom: 1px solid #dd4b39;
+}
+
+.gridview-custom > tbody:first-child {
+    border-bottom: 4px solid #9ea7af;
+}
+
+.gridview-custom > tbody:first-child th {
+    border-right: 1px solid #e27366;
+}
+/*/Header Style*/

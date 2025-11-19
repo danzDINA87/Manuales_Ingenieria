@@ -1,0 +1,77 @@
+﻿.card-custom {
+    position: relative;
+    border: none;
+    overflow: hidden;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    margin-bottom: 30px;
+    height: 400px; /* Establecemos una altura fija para todas las tarjetas */
+    display: flex;
+    flex-direction: column; /* Para asegurar que el contenido se ajuste dentro de la tarjeta */
+}
+
+    .card-custom:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+    }
+
+    .card-custom img {
+        width: 100%;
+        height: 200px; /* Establecer la altura de la imagen */
+        object-fit: cover; /* Asegura que la imagen cubra el área sin distorsionarse */
+        border-top-left-radius: 10px;
+        border-top-right-radius: 10px;
+        transition: transform 0.4s ease;
+    }
+
+    .card-custom:hover img {
+        transform: scale(1.05);
+    }
+
+.card-body-custom {
+    text-align: center;
+    padding: 20px;
+    background: #fff;
+    flex-grow: 1; /* Esto asegura que el contenido de la tarjeta ocupe el espacio restante */
+}
+
+    .card-body-custom h5 {
+        font-weight: 700;
+        margin-bottom: 10px;
+        color: #1a1a1a;
+    }
+
+    .card-body-custom p {
+        font-size: 14px;
+        color: #666;
+        margin-bottom: 0;
+    }
+
+.card-manuales {
+    position: absolute;
+    bottom: -100%;
+    left: 0;
+    width: 100%;
+    background: #111;
+    color: #fff;
+    text-align: center;
+    padding: 15px;
+    transition: bottom 0.4s ease;
+}
+
+.card-custom:hover .card-manuales {
+    bottom: 0;
+}
+
+.card-manuales a {
+    display: block;
+    color: #fff;
+    text-decoration: none;
+    padding: 5px 0;
+    transition: color 0.3s ease;
+}
+
+    .card-manuales a:hover {
+        color: #f04c23;
+    }

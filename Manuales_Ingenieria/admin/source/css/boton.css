@@ -1,0 +1,8 @@
+﻿/* Para cualquier botón deshabilitado */
+.btn:disabled,
+.btn[disabled],
+span.btn { /* ASP.NET renderiza un span cuando está deshabilitado */
+    opacity: 0.5; /* reduce la opacidad */
+    cursor: not-allowed; /* cambia el cursor */
+    pointer-events: none; /* evita que se pueda clicar */
+}
