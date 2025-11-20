@@ -20,7 +20,9 @@ Partial Class categoria
         '  Mostrar el nombre en el encabezado
         lblUsuario.Text = Session("nombreUsuario").ToString()
 
-
+        ' Cargar menú lateral SIMPLE
+        Dim acc As New Access()
+        Session("SIDE_MENU") = acc.LoadSideMenu()
 
 
         Dim ID As String = Request.QueryString("id")

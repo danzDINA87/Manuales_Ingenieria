@@ -93,10 +93,11 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="admin\categoria.aspx" />
-    <Content Include="admin\controles\menu.html" />
     <Content Include="admin\dashboard.aspx" />
     <Content Include="admin\index.aspx" />
     <Content Include="admin\manuales.aspx" />
+    <Content Include="admin\source\css\adminlte.css" />
+    <Content Include="admin\source\css\adminlte.min.css" />
     <Content Include="admin\source\css\bootstrap.min.css" />
     <Content Include="admin\source\css\boton.css" />
     <Content Include="admin\source\css\card.css" />
@@ -152,6 +153,7 @@
     <Content Include="admin\source\screenshot\Store.png" />
     <Content Include="admin\tipo_manual.aspx" />
     <Content Include="admin\units.aspx" />
+    <Content Include="admin\web_section\footer.html" />
     <Content Include="content\adminLTE\dist\css\adminlte.css" />
     <Content Include="content\adminLTE\dist\css\adminlte.min.css" />
     <Content Include="content\adminLTE\dist\css\alt\adminlte.components.css" />
@@ -543,6 +545,7 @@
       <DependentUpon>units.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
+    <Compile Include="class\Access.vb" />
     <Compile Include="index.aspx.designer.vb">
       <DependentUpon>index.aspx</DependentUpon>
     </Compile>
@@ -729,9 +732,9 @@
     </None>
   </ItemGroup>
   <ItemGroup>
+    <Folder Include="admin\controles\" />
     <Folder Include="admin\documentos\" />
     <Folder Include="admin\imagenes\" />
-    <Folder Include="class\" />
   </ItemGroup>
   <PropertyGroup>
     <VisualStudioVersion Condition="'$(VisualStudioVersion)' == ''">10.0</VisualStudioVersion>

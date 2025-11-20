@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.5/css/dataTables.bootstrap5.min.css" />
     <link href="source/css/table-search.css" rel="stylesheet" />
     <link href="source/css/boton.css" rel="stylesheet" />
-    <link href="source/css/side.css" rel="stylesheet" />
+ <link href="source/css/adminlte.min.css" rel="stylesheet" />
 
 
 </head>
@@ -46,11 +46,10 @@
             </nav>
 
 
-
-            <aside class="main-sidebar sidebar-red elevation-4">
+            <aside class="main-sidebar sidebar-dark-primary elevation-4">
                 <a href="index.aspx" class="brand-link text-sm">
                     <img src="source/img/d_dina_logo.svg" alt="AdminLTE Logo" class="brand-image img-circle elevation-3" style="opacity: .8">
-                    <span class="brand-text font-weight-light">Admin MA</span>
+                    <span class="brand-text font-weight-light">Admin TI</span>
                 </a>
 
                 <div class="sidebar">
@@ -65,12 +64,13 @@
                     <nav class="mt-2">
                         <ul class="nav nav-pills nav-sidebar flex-column nav-compact nav-child-indent" data-widget="treeview" role="menu" data-accordion="false">
                             <!-- Side Menu -->
-                            <!--#include file="Controles/menu.html" -->
+                            <%=Session("SIDE_MENU")%>
                             <!-- / Side Menu -->
                         </ul>
                     </nav>
                 </div>
             </aside>
+
 
 
 
@@ -174,12 +174,13 @@
 
                                                         <asp:LinkButton runat="server" ID="btnGuardar"
                                                             CssClass="btn btn-primary btn-flat btn-sm">
-                                                            <i class="fas fa-save"></i> Guardar
+                                                            <i class="fas fa-save"></i>Guardar
                                                         </asp:LinkButton>
+
                                                         <a href="manuales.aspx"
                                                             class="btn btn-info btn-flat btn-sm"
                                                             style="color: white;">
-                                                            <i class='fa fa-file'></i> Nuevo
+                                                            <i class='fa fa-file'></i>Nuevo
                                                         </a>
 
                                                         <asp:LinkButton ID="btnEliminar"
@@ -187,7 +188,7 @@
                                                             OnClick="btnEliminar_Click"
                                                             CssClass="btn btn-danger btn-flat btn-sm"
                                                             Enabled="false">
-                                                            <i class="fas fa-trash"></i> Eliminar
+                                                            <i class="fas fa-trash"></i>Eliminar
                                                         </asp:LinkButton>
                                                     </contenttemplate>
 
@@ -243,10 +244,9 @@
                 </div>
             </div>
 
-            <!-- Footer -->
-            <footer class="main-footer text-center">
-                <strong>© 2025 Manuales Ingeniería.</strong>
-            </footer>
+                      
+        <!-- Footer -->
+        <% Response.WriteFile("web_section/footer.html")%>
         </div>
     </form>
 

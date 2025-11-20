@@ -39,6 +39,9 @@ Public Class units
 
         '  Mostrar el nombre en el encabezado
         lblUsuario.Text = Session("nombreUsuario").ToString()
+        ' Cargar menú lateral SIMPLE
+        Dim acc As New Access()
+        Session("SIDE_MENU") = acc.LoadSideMenu()
         ' Obtiene el ID desde la URL (puede venir vacío)
         ID = CType(Request.QueryString("id"), String)
 

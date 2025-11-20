@@ -34,6 +34,9 @@ Public Class manuales
         End If
 
         '  Mostrar el nombre en el encabezado
+        ' Cargar menú lateral SIMPLE
+        Dim acc As New Access()
+        Session("SIDE_MENU") = acc.LoadSideMenu()
         lblUsuario.Text = Session("nombreUsuario").ToString()
 
         ID = CType(Request.QueryString("id"), String)

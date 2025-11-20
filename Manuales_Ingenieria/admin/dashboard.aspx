@@ -22,7 +22,7 @@
 
     <link href="source/css/table-search.css" rel="stylesheet" />
     <link href="source/css/boton.css" rel="stylesheet" />
-    <link href="source/css/side.css" rel="stylesheet" />
+    <link href="source/css/adminlte.min.css" rel="stylesheet" />
 
 
 </head>
@@ -53,10 +53,10 @@
 
 
 
-            <aside class="main-sidebar sidebar-red elevation-4">
+            <aside class="main-sidebar sidebar-dark-primary elevation-4">
                 <a href="index.aspx" class="brand-link text-sm">
                     <img src="source/img/d_dina_logo.svg" alt="AdminLTE Logo" class="brand-image img-circle elevation-3" style="opacity: .8">
-                    <span class="brand-text font-weight-light">Admin MA</span>
+                    <span class="brand-text font-weight-light">Admin TI</span>
                 </a>
 
                 <div class="sidebar">
@@ -71,7 +71,7 @@
                     <nav class="mt-2">
                         <ul class="nav nav-pills nav-sidebar flex-column nav-compact nav-child-indent" data-widget="treeview" role="menu" data-accordion="false">
                             <!-- Side Menu -->
-                            <!--#include file="Controles/menu.html" -->
+                            <%=Session("SIDE_MENU")%>
                             <!-- / Side Menu -->
                         </ul>
                     </nav>
@@ -105,9 +105,9 @@
 
                                         <ul class="nav nav-tabs" id="custom-content-below-tab" role="tablist">
                                             <li class="nav-item">
-                                                <a class="nav-link active" id="worker-tab" data-bs-toggle="pill" href="#worker" role="tab" aria-controls="worker" aria-selected="true">Colaboradores Activos</a>
+                                                <a class="nav-link active" id="worker-tab" data-bs-toggle="pill" href="#worker" role="tab" aria-controls="worker" aria-selected="true">Unidades Activas</a>
                                             </li>
-                                          
+
                                         </ul>
                                         <div class="tab-content" id="custom-content-below-tabContent">
                                             <div class="tab-pane fade active show" id="worker" role="tabpanel" aria-labelledby="worker-tab">
@@ -148,12 +148,21 @@
                                                             <th>CATEGORIA</th>
                                                             <th>NOMBRE DE UNIDAD</th>
                                                             <th>ESLOGAN</th>
-                                                           
+
                                                         </tr>
                                                     </thead>
                                                     <tbody>
                                                         <%= CONTENIDO_TABLA_BUSQUEDA %>
                                                     </tbody>
+                                                    <tfoot>
+                                                        <tr>
+                                                            <th>ID</th>
+                                                            <th>CATEGORIA</th>
+                                                            <th>NOMBRE DE UNIDAD</th>
+                                                            <th>ESLOGAN</th>
+                                                        </tr>
+                                                    </tfoot>
+
                                                 </table>
                                             </div>
 
@@ -172,12 +181,11 @@
 
 
             </div>
+
+            <!-- Footer -->
+            <% Response.WriteFile("web_section/footer.html")%>
         </div>
 
-        <!-- Footer -->
-        <footer class="main-footer text-center">
-            <strong>© 2025 Manuales Ingeniería.</strong>
-        </footer>
 
         <!-- Scripts existentes -->
         <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
@@ -204,10 +212,10 @@
 
 
         </script>
-   
 
 
-    </form> 
+
+    </form>
 
 </body>
 </html>
