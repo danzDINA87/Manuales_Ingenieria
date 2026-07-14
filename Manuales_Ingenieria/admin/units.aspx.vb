@@ -10,7 +10,7 @@ Public Class units
     Public CONTENIDO_TABLA_MANUALES As String = ""
 
     Private connectionString As String = ConfigurationManager.ConnectionStrings("sqlConnectioncustom").ConnectionString
-    ' Cargar categorías
+
 
     'metodo para activar el cessar sesion 
     Protected Sub btnCerrarSesion_Click(sender As Object, e As EventArgs)
@@ -64,147 +64,157 @@ Public Class units
         End If
     End Sub
 
-
-
-    ' Metodo para guardar o actualizar dependiendo la condicion 
+    ' Método para guardar
     Protected Sub btnGuardar_Click(sender As Object, e As EventArgs) Handles btnGuardar.Click
-        If btnGuardar.Text = "<i class='fas fa-save'></i> Actualizar" Then
-            ' Si el texto del botón es "Actualizar", llama al método de actualización
-            btnActualizar_Click(sender, e)
-
-        Else
-            ' Si el texto es "Guardar", ejecuta el guardado normal
-            GuardarUnidad()
-
-        End If
+        GuardarOActualizarUnidad()
     End Sub
 
-    ' Método para guardar
-    Private Sub GuardarUnidad()
+    Private Sub GuardarOActualizarUnidad()
+        Dim idUnidad As String = txtIdUnidad.Text.Trim()
         Dim Unidad As String = txtUnidad.Text.Trim()
         Dim Eslogan As String = txtEslogan.Text.Trim()
-        Dim urlImagen As String = String.Empty ' URL que se guardará en BD
         Dim categoriaId As Integer
-
-        '  Ruta física dentro del proyecto (carpeta admin/imagenes)
+        Dim urlImagen As String = String.Empty
         Dim rutaCarpeta As String = Server.MapPath("~/admin/imagenes/")
 
-        Try
+        ' Validaciones
+        If Not ValidarCampos(categoriaId) Then
 
-            If fuImagen.HasFile Then
-                Dim extension As String = Path.GetExtension(fuImagen.FileName)
-                Dim nombreBase As String = "unidad"
+            CargarUnidades()
+            ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
+            Return
+        End If
 
-                ' Buscar el número más alto en los archivos existentes
-                Dim archivosExistentes = Directory.GetFiles(rutaCarpeta, nombreBase & "*.*")
-                Dim maxNumero As Integer = 0
-                For Each archivo In archivosExistentes
-                    Dim nombreArchivo As String = Path.GetFileNameWithoutExtension(archivo)
-                    If nombreArchivo.StartsWith(nombreBase) Then
-                        Dim numeroStr As String = nombreArchivo.Substring(nombreBase.Length)
-                        Dim numero As Integer
-                        If Integer.TryParse(numeroStr, numero) AndAlso numero > maxNumero Then
-                            maxNumero = numero
-                        End If
+        ' Subir imagen si hay una nueva
+        If fuImagen.HasFile Then
+            Dim extension As String = Path.GetExtension(fuImagen.FileName)
+            Dim nombreBase As String = "unidad"
+
+            ' Buscar número más alto en archivos existentes
+            Dim archivosExistentes = Directory.GetFiles(rutaCarpeta, nombreBase & "*.*")
+            Dim maxNumero As Integer = 0
+            For Each archivo In archivosExistentes
+                Dim nombreArchivo As String = Path.GetFileNameWithoutExtension(archivo)
+                If nombreArchivo.StartsWith(nombreBase) Then
+                    Dim numeroStr As String = nombreArchivo.Substring(nombreBase.Length)
+                    Dim numero As Integer
+                    If Integer.TryParse(numeroStr, numero) AndAlso numero > maxNumero Then
+                        maxNumero = numero
                     End If
-                Next
+                End If
+            Next
 
-                ' Crear el nuevo nombre usando el siguiente número
-                Dim nuevoNumero As Integer = maxNumero + 1
-                Dim nombreImagen As String = nombreBase & nuevoNumero & extension
-                Dim rutaCompleta As String = Path.Combine(rutaCarpeta, nombreImagen)
+            ' Guardar imagen nueva
+            Dim nuevoNumero As Integer = maxNumero + 1
+            Dim nombreImagen As String = nombreBase & nuevoNumero & extension
+            Dim rutaCompleta As String = Path.Combine(rutaCarpeta, nombreImagen)
+            fuImagen.SaveAs(rutaCompleta)
 
-                ' Guardar físicamente
-                fuImagen.SaveAs(rutaCompleta)
+            ' URL relativa para la BD
+            urlImagen = "imagenes/" & nombreImagen
 
-                '  Ruta para guardar en la BD (relativa, visible por navegador)
-                urlImagen = "/admin/imagenes/" & nombreImagen
-            End If
+            ' Limpiar imagen antigua del formulario
+            imgServidor.ImageUrl = ""
+            imgServidor.Visible = False
+        End If
 
-
-            If String.IsNullOrEmpty(Unidad) Then
-                MostrarToastr("warning", "El nombre de unidad no puede estar vacío.")
-                txtUnidad.Focus()
-                CargarUnidades()
-                ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-                Return
-            End If
-
-            If String.IsNullOrEmpty(ddlCategoria.SelectedValue) Then
-                MostrarToastr("warning", "Debe seleccionar una categoría.")
-                ddlCategoria.Focus()
-                CargarUnidades()
-                ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-                Return
-            Else
-                categoriaId = Convert.ToInt32(ddlCategoria.SelectedValue)
-            End If
-
-            If String.IsNullOrWhiteSpace(Eslogan) Then
-                MostrarToastr("warning", "El Eslogan no puede estar vacío.")
-                txtEslogan.Focus()
-                CargarUnidades()
-                ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-                Return
-            End If
-
-            If String.IsNullOrEmpty(txtIdUnidad.Text) AndAlso Not fuImagen.HasFile Then
-                MostrarToastr("warning", "Debe seleccionar una imagen .")
-                fuImagen.Focus()
-                CargarUnidades()
-                ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-                Return
-            End If
-
-            Using con As New SqlConnection(connectionString)
+        Using con As New SqlConnection(connectionString)
+            Try
                 con.Open()
 
-                ' Verificar duplicado
-                Dim queryVerificar As String = "SELECT COUNT(*) FROM unidades WHERE nombre_unidad = @Nombre AND estatus = 0"
-                Using cmdVerificar As New SqlCommand(queryVerificar, con)
-                    cmdVerificar.Parameters.AddWithValue("@Nombre", Unidad)
-                    Dim existe As Integer = Convert.ToInt32(cmdVerificar.ExecuteScalar())
-                    If existe > 0 Then
-                        MostrarToastr("warning", "Esta unidad ya existe.")
-                        LimpiarCampos()
-                        CargarUnidades()
-                        ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-                        Return
+
+                If String.IsNullOrWhiteSpace(idUnidad) Then
+
+                    ' Verificar duplicado
+                    Dim queryVerificar As String = "SELECT COUNT(*) FROM unidades WHERE nombre_unidad = @Nombre AND estatus = 0"
+                    Using cmdVerificar As New SqlCommand(queryVerificar, con)
+                        cmdVerificar.Parameters.AddWithValue("@Nombre", Unidad)
+                        Dim existe As Integer = Convert.ToInt32(cmdVerificar.ExecuteScalar())
+                        If existe > 0 Then
+                            MostrarToastr("warning", "Esta unidad ya existe.")
+                            LimpiarCampos()
+                            RefrescarTabla()
+                            Return
+                        End If
+                    End Using
+
+                    ' Insertar nuevo registro
+                    Dim queryInsertar As String = "
+                    INSERT INTO unidades 
+                        (fk_id_usuario_creador, fk_id_categoria, nombre_unidad, slogan, fecha_creacion, estatus, url)
+                    VALUES 
+                        (@Usuario, @Categoria, @Nombre, @Slogan, @Fecha, @Estatus, @Url);
+                    SELECT SCOPE_IDENTITY();"
+
+                    Dim nuevoId As Integer
+                    Using cmdInsertar As New SqlCommand(queryInsertar, con)
+                        cmdInsertar.Parameters.AddWithValue("@Usuario", 1)
+                        cmdInsertar.Parameters.AddWithValue("@Categoria", categoriaId)
+                        cmdInsertar.Parameters.AddWithValue("@Nombre", Unidad)
+                        cmdInsertar.Parameters.AddWithValue("@Slogan", Eslogan)
+                        cmdInsertar.Parameters.AddWithValue("@Fecha", DateTime.Now)
+                        cmdInsertar.Parameters.AddWithValue("@Estatus", 0)
+                        cmdInsertar.Parameters.AddWithValue("@Url", urlImagen)
+                        nuevoId = Convert.ToInt32(cmdInsertar.ExecuteScalar())
+                    End Using
+
+                    cargarinformacion(nuevoId)
+                    MostrarToastr("success", "Unidad guardada correctamente.")
+
+                Else
+
+                    Dim queryActualizar As String
+                    If Not String.IsNullOrEmpty(urlImagen) Then
+                        queryActualizar = "UPDATE unidades 
+                                       SET fk_id_categoria = @Categoria, 
+                                           nombre_unidad = @Nombre, 
+                                           slogan = @Slogan, 
+                                           url = @Url 
+                                       WHERE id = @Id"
+                    Else
+                        queryActualizar = "UPDATE unidades 
+                                       SET fk_id_categoria = @Categoria, 
+                                           nombre_unidad = @Nombre, 
+                                           slogan = @Slogan 
+                                       WHERE id = @Id"
                     End If
-                End Using
 
-                ' Insertar registro
-                Dim queryInsertar As String = "
-                INSERT INTO unidades 
-                    (fk_id_usuario_creador, fk_id_categoria, nombre_unidad, slogan, fecha_creacion, estatus, url)
-                VALUES 
-                    (@Usuario, @Categoria, @Nombre, @Slogan, @Fecha, @Estatus, @Url)
-            "
+                    Using cmdActualizar As New SqlCommand(queryActualizar, con)
+                        cmdActualizar.Parameters.AddWithValue("@Categoria", categoriaId)
+                        cmdActualizar.Parameters.AddWithValue("@Nombre", Unidad)
+                        cmdActualizar.Parameters.AddWithValue("@Slogan", Eslogan)
+                        cmdActualizar.Parameters.AddWithValue("@Id", idUnidad)
 
-                Using cmdInsertar As New SqlCommand(queryInsertar, con)
-                    cmdInsertar.Parameters.AddWithValue("@Usuario", 1)
-                    cmdInsertar.Parameters.AddWithValue("@Categoria", categoriaId)
-                    cmdInsertar.Parameters.AddWithValue("@Nombre", Unidad)
-                    cmdInsertar.Parameters.AddWithValue("@Slogan", Eslogan)
-                    cmdInsertar.Parameters.AddWithValue("@Fecha", DateTime.Now)
-                    cmdInsertar.Parameters.AddWithValue("@Estatus", 0)
-                    cmdInsertar.Parameters.AddWithValue("@Url", urlImagen)
-                    cmdInsertar.ExecuteNonQuery()
-                End Using
-            End Using
+                        If Not String.IsNullOrEmpty(urlImagen) Then
+                            cmdActualizar.Parameters.AddWithValue("@Url", urlImagen)
+                        End If
 
+                        Dim filasAfectadas As Integer = cmdActualizar.ExecuteNonQuery()
+                        If filasAfectadas > 0 Then
+                            MostrarToastr("success", "Unidad actualizada correctamente.")
+                            CargarManuales(idUnidad)
+                            cargarinformacion(idUnidad)
+                        Else
+                            MostrarToastr("error", "No se encontró la unidad seleccionada.")
+                        End If
+                    End Using
+                End If
 
-            MostrarToastr("success", "Unidad guardada correctamente.")
-            LimpiarCampos()
-            CargarUnidades()
-            ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
+                ' Refrescar tabla y UI
+                RefrescarTabla()
 
-        Catch ex As Exception
-            MostrarToastr("error", "Error al guardar: " & ex.Message.Replace("'", ""))
-            LimpiarCampos()
-            CargarUnidades()
-            ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-        End Try
+            Catch ex As Exception
+                MostrarToastr("error", "Error: " & ex.Message.Replace("'", ""))
+                LimpiarCampos()
+                RefrescarTabla()
+            End Try
+        End Using
+    End Sub
+
+    Private Sub RefrescarTabla()
+        CargarUnidades()
+        ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
+        UpdatePanel1.Update()
     End Sub
 
     ' Método para eliminar (cambiar estatus a 1)
@@ -213,7 +223,7 @@ Public Class units
         ' Validar que haya seleccionado una categoría
         If String.IsNullOrEmpty(idUnidad) Then
             MostrarToastr("warning", "Debe seleccionar una Unidad para eliminar.")
-            ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
+            RefrescarTabla()
             Return
         End If
 
@@ -229,8 +239,7 @@ Public Class units
 
                     If cantidadUnidades > 0 Then
                         MostrarToastr("warning", "No se puede eliminar la Unidad porque está asignada a una o más  manuales.")
-                        ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-                        CargarUnidades()
+                        RefrescarTabla()
                         CargarManuales(idUnidad)
                         Return
                     End If
@@ -242,10 +251,11 @@ Public Class units
                     cmd.Parameters.AddWithValue("@Id", idUnidad)
                     Dim filasAfectadas As Integer = cmd.ExecuteNonQuery()
                     If filasAfectadas > 0 Then
-                        CargarUnidades()
-                        MostrarToastr("success", "Categoría eliminada correctamente.")
+
+                        ' Mostrar mensaje incluyendo el ID eliminado
+                        MostrarToastr("success", "Unidad eliminada correctamente")
                         LimpiarCampos()
-                        ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
+                        RefrescarTabla()
                         UpdatePanel1.Update()
                         btnEliminar.Enabled = False
                         btnGuardar.Text = "<i class='fas fa-save'></i> Guardar"
@@ -264,6 +274,35 @@ Public Class units
         End Using
     End Sub
 
+    ' Método para validar campos obligatorios y asignar categoriaId
+    Private Function ValidarCampos(ByRef categoriaId As Integer) As Boolean
+        ' Validar nombre de unidad
+        If String.IsNullOrEmpty(txtUnidad.Text.Trim()) Then
+            MostrarToastr("error", "El nombre de unidad no puede estar vacío.")
+            txtUnidad.Focus()
+            Return False
+        End If
+
+        ' Validar categoría seleccionada y asignar categoriaId
+        If String.IsNullOrEmpty(ddlCategoria.SelectedValue) Then
+            MostrarToastr("error", "Debe seleccionar una categoría.")
+            ddlCategoria.Focus()
+            Return False
+        Else
+            categoriaId = Convert.ToInt32(ddlCategoria.SelectedValue)
+        End If
+
+        ' Validar imagen si es un registro nuevo
+        If String.IsNullOrEmpty(txtIdUnidad.Text) AndAlso Not fuImagen.HasFile Then
+            MostrarToastr("error", "Debe seleccionar una imagen.")
+            fuImagen.Focus()
+            Return False
+        End If
+
+        Return True ' Todo está correcto
+    End Function
+
+
     'carga Declare elementos en el campo categoria
     Private Sub CargarCategorias()
         Using con As New SqlConnection(connectionString)
@@ -281,8 +320,7 @@ Public Class units
         ddlCategoria.Items.Insert(0, New ListItem("-Seleccione-", "")) 'opción por defecto
     End Sub
 
-    ' Cargar Unidades a la tabla 
-
+    ' Cargar Unidades a la tabla del modal 
 
     Private Sub CargarUnidades()
         Using con As New SqlConnection(connectionString)
@@ -323,7 +361,7 @@ Public Class units
         End Using
     End Sub
 
-
+    'metedo para caragr los manuales asigandos a esa unidad 
     Private Sub CargarManuales(Optional idUnidad As Integer = 0)
         Using con As New SqlConnection(connectionString)
             ' Consulta con filtro por unidad
@@ -392,7 +430,7 @@ Public Class units
         ScriptManager.RegisterStartupScript(Me.Page, Me.Page.GetType(), Guid.NewGuid().ToString(), script, True)
     End Sub
 
-    'metododo para al darle doble click se carga la informacion
+    'metododo para al darle doble click se carga la informacion en el formualrio 
 
     Sub cargarinformacion(id As Integer)
         sqlMain.SelectCommand = "SELECT id, fk_id_categoria, nombre_unidad, slogan, url FROM unidades WHERE id = '" & id & "'"
@@ -432,146 +470,8 @@ Public Class units
         ' Resetear DropDownList
         ddlCategoria.SelectedIndex = 0
     End Sub
-    Protected Sub btnActualizar_Click(sender As Object, e As EventArgs)
-        Dim idUnidad As String = txtIdUnidad.Text.Trim()
-        Dim Unidad As String = txtUnidad.Text.Trim()
-        Dim Eslogan As String = txtEslogan.Text.Trim()
-        Dim categoriaId As Integer
-        Dim urlImagen As String = String.Empty
-
-        ' Ruta dentro del proyecto
-        Dim rutaCarpeta As String = Server.MapPath("~/admin/imagenes/")
-
-        ' Validaciones
-        If String.IsNullOrEmpty(idUnidad) Then
-            MostrarToastr("warning", "Debe seleccionar una unidad para actualizar.")
-            CargarManuales(idUnidad)
-            CargarUnidades()
-            ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-            Return
-        End If
-
-        If String.IsNullOrEmpty(Unidad) Then
-            MostrarToastr("warning", "El nombre de unidad no puede estar vacío.")
-            CargarUnidades()
-            CargarManuales(idUnidad)
-            ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-            txtUnidad.Focus()
-            Return
-        End If
-
-        If String.IsNullOrEmpty(ddlCategoria.SelectedValue) Then
-            MostrarToastr("warning", "Debe seleccionar una categoría.")
-            CargarUnidades()
-            CargarManuales(idUnidad)
-            ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-            ddlCategoria.Focus()
-            Return
-        Else
-            categoriaId = Convert.ToInt32(ddlCategoria.SelectedValue)
-        End If
-
-        If String.IsNullOrWhiteSpace(Eslogan) Then
-            MostrarToastr("warning", "El Eslogan no puede estar vacío.")
-            txtEslogan.Focus()
-            CargarUnidades()
-            CargarManuales(idUnidad)
-            ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-            Return
-        End If
-
-        ' Si el usuario sube una nueva imagen
-        If fuImagen.HasFile Then
-            Dim extension As String = Path.GetExtension(fuImagen.FileName)
-            Dim nombreBase As String = "unidad"
-
-            ' Buscar el número más alto entre los archivos existentes
-            Dim archivosExistentes = Directory.GetFiles(rutaCarpeta, nombreBase & "*.*")
-            Dim maxNumero As Integer = 0
-            For Each archivo In archivosExistentes
-                Dim nombreArchivo As String = Path.GetFileNameWithoutExtension(archivo)
-                If nombreArchivo.StartsWith(nombreBase) Then
-                    Dim numeroStr As String = nombreArchivo.Substring(nombreBase.Length)
-                    Dim numero As Integer
-                    If Integer.TryParse(numeroStr, numero) AndAlso numero > maxNumero Then
-                        maxNumero = numero
-                    End If
-                End If
-            Next
-
-            ' Crear nuevo nombre y guardar en disco
-            Dim nuevoNumero As Integer = maxNumero + 1
-            Dim nombreImagen As String = nombreBase & nuevoNumero & extension
-            Dim rutaCompleta As String = Path.Combine(rutaCarpeta, nombreImagen)
-            fuImagen.SaveAs(rutaCompleta)
-
-            ' Nueva URL relativa para la BD
-            urlImagen = "/admin/imagenes/" & nombreImagen
-
-            ' Limpiar imagen antigua del formulario
-            imgServidor.ImageUrl = ""
-            imgServidor.Visible = False
-        End If
-
-        ' Actualizar datos en BD
-        Using con As New SqlConnection(connectionString)
-            Try
-                con.Open()
-
-                ' Si se subió una nueva imagen, actualizar el campo url también
-                Dim query As String
-                If Not String.IsNullOrEmpty(urlImagen) Then
-                    query = "UPDATE unidades 
-                         SET fk_id_categoria = @Categoria, 
-                             nombre_unidad = @Nombre, 
-                             slogan = @Slogan, 
-                             url = @Url 
-                         WHERE id = @Id"
-                Else
-                    query = "UPDATE unidades 
-                         SET fk_id_categoria = @Categoria, 
-                             nombre_unidad = @Nombre, 
-                             slogan = @Slogan 
-                         WHERE id = @Id"
-                End If
-
-                Using cmd As New SqlCommand(query, con)
-                    cmd.Parameters.AddWithValue("@Categoria", categoriaId)
-                    cmd.Parameters.AddWithValue("@Nombre", Unidad)
-                    cmd.Parameters.AddWithValue("@Slogan", Eslogan)
-                    cmd.Parameters.AddWithValue("@Id", idUnidad)
-
-                    If Not String.IsNullOrEmpty(urlImagen) Then
-                        cmd.Parameters.AddWithValue("@Url", urlImagen)
-                    End If
-
-                    Dim filasAfectadas As Integer = cmd.ExecuteNonQuery()
-
-                    If filasAfectadas > 0 Then
-                        MostrarToastr("success", "Unidad actualizada correctamente.")
-
-                        ' Limpiar campos y recargar tabla
-                        LimpiarCampos()
-                        CargarUnidades()
-
-                        ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-                        UpdatePanel1.Update()
-                        imgServidor.Visible = False
-                        btnEliminar.Enabled = False
-                        btnGuardar.Text = "<i class='fas fa-save'></i> Guardar"
-                        btnGuardar.CssClass = "btn btn-primary btn-flat btn-sm text-white"
-                        btnGuardar.CommandName = ""
 
 
-                    Else
-                        MostrarToastr("error", "No se encontró la unidad seleccionada.")
-                    End If
-                End Using
 
-            Catch ex As Exception
-                MostrarToastr("error", "Error al actualizar: " & ex.Message.Replace("'", ""))
-            End Try
-        End Using
-    End Sub
 
 End Class

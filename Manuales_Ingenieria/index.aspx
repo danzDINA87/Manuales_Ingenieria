@@ -1,13 +1,12 @@
 ﻿<%@ Page Language="vb" AutoEventWireup="false" CodeFile="index.aspx.vb" Inherits="Index" %>
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <title>Login V16</title>
+    <title>Manuales de Producto | DINA</title>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <!--===============================================================================================-->
-    <link rel="icon" type="image/png" href="source/login/images/icons/favicon.ico" />
+    <link rel="icon" type="image/png" href="source/login/images/icons/favicon.png" />
     <!--===============================================================================================-->
     <link rel="stylesheet" type="text/css" href="source/login/vendor/bootstrap/css/bootstrap.min.css">
     <!--===============================================================================================-->
@@ -31,16 +30,16 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" rel="stylesheet" />
     <!--===============================================================================================-->
 </head>
-<body>
+<body style="background-color:rgba(255, 255, 255, 0.00);">
 
     <div class="limiter">
         <!-- Imagen arriba del formulario -->
 
-        <div class="container-login100" style="background-image: url('source/login/images/dina3.jpeg');">
+        <div class="container-login100" style="background-image: url('source/login/images/back-ground.svg'); background-color: black;">
             <div class="wrap-login100 p-t-30 p-b-50">
 
-                <div class="login-image-container" style="text-align: center; margin-bottom: 5px;">
-                    <img src="source/login/images/Dina.png" alt="Logo" style="max-width: 350px; border-radius: 10px;">
+                <div class="login-image-container">
+                    <img src="source/login/images/logo.svg" alt="Logo" style="max-width: 350px; border-radius: 10px; padding: 15px;">
                 </div>
 
                 <form id="formLogin" runat="server" class="login100-form validate-form p-b-33 p-t-0">

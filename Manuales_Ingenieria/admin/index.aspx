@@ -9,6 +9,9 @@
     <!-- The above 3 meta tags *must* come first in the head; any other head content must come *after* these tags -->
 
     <title>Dina Documentacion de Produccion </title>
+    <link rel="icon" type="image/png" href="source/img/ms-icon-144x144.png">
+
+     
 
     <!-- Google font -->
     <link href="https://fonts.googleapis.com/css?family=Montserrat:400,500,700" rel="stylesheet">

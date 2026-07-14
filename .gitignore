@@ -1,14 +1,34 @@
-# Visual Studio
+# Archivos de Visual Studio
 .vs/
+bin/
+obj/
+Debug/
+Release/
+
+# Configuraciones personales
 *.user
 *.suo
 *.userosscache
 *.sln.docstates
 
-# Build results
-bin/
-obj/
+# Paquetes NuGet restaurables
+packages/
 
-# Others
+# Archivos de publicación
+publish/
+Publish/
+_PublishedWebsites/
+*.pubxml.user
+
+# Bases de datos locales
+App_Data/*.mdf
+App_Data/*.ldf
+
+# Respaldos y archivos temporales
+*.bak
+*.tmp
 *.log
-*.pdb
+*.zip
+
+# Dependencias JavaScript, si existen
+node_modules/

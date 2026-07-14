@@ -4,8 +4,10 @@ Imports System.Configuration
 Partial Class categoria
     Inherits System.Web.UI.Page
 
+
     Public CONTENIDO_TABLA_BUSQUEDA As String = ""
     Public CONTENIDO_TABLA_UNIDADES As String = ""
+
 
 
     Private connectionString As String = ConfigurationManager.ConnectionStrings("sqlConnectioncustom").ConnectionString
@@ -54,31 +56,35 @@ Partial Class categoria
 
         ' Si usas Forms Authentication
         ' System.Web.Security.FormsAuthentication.SignOut()
-
         ' Redirigir al login
         Response.Redirect("~/logout.aspx")
     End Sub
 
-    Protected Sub btnGuardar_Click(sender As Object, e As EventArgs) Handles btnGuardar.Click
-        If btnGuardar.Text = "<i class='fas fa-save'></i> Actualizar" Then
-            ' Si el texto del botón es "Actualizar", llama al método de actualización
-            btnActualizar_Click(sender, e)
 
-        Else
-            ' Si el texto es "Guardar", ejecuta el guardado normal
-            GuardarCategoria()
 
-        End If
+    Private Sub RefrescarTabla()
+        CargarCategoria()
+        ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
+        UpdatePanel1.Update()
     End Sub
 
-    Private Sub GuardarCategoria()
-        Dim tipoCategoria As String = txtCategoria.Text.Trim()
 
-        If String.IsNullOrEmpty(tipoCategoria) Then
-            MostrarToastr("error", "Categoría no puede estar vacía.")
+
+    Protected Sub btnGuardar_Click(sender As Object, e As EventArgs) Handles btnGuardar.Click
+        GuardarOActualizarCategoria()
+    End Sub
+
+
+    Private Sub GuardarOActualizarCategoria()
+
+        Dim idCategoria As String = txtIdCategoria.Text.Trim()
+        Dim nombreCategoria As String = txtCategoria.Text.Trim()
+
+        ' Validación común
+        If String.IsNullOrWhiteSpace(nombreCategoria) Then
+            MostrarToastr("error", "El nombre de categoría no puede estar vacío.")
             txtCategoria.Focus()
-            CargarCategoria()
-            ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
+            RefrescarTabla()
             Return
         End If
 
@@ -86,43 +92,71 @@ Partial Class categoria
             Try
                 con.Open()
 
-                ' Verificar si la categoría ya existe
-                Dim queryVerificar As String = "SELECT COUNT(*) FROM categorias WHERE nombre_categoria = @Nombre AND estatus = 0"
-                Using cmdVerificar As New SqlCommand(queryVerificar, con)
-                    cmdVerificar.Parameters.AddWithValue("@Nombre", tipoCategoria)
-                    Dim existe As Integer = Convert.ToInt32(cmdVerificar.ExecuteScalar())
+                ' Si es nueva categoría (insert)
+                If String.IsNullOrWhiteSpace(idCategoria) Then
 
-                    If existe > 0 Then
-                        MostrarToastr("error", "Esta categoría ya existe. No se puede guardar.")
-                        txtCategoria.Focus()
-                        txtCategoria.Text = ""
-                        txtIdCategoria.Text = ""
-                        CargarCategoria()
-                        ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-                        Return
-                    End If
-                End Using
+                    ' Verificar existencia
+                    Dim queryExiste As String = "
+                    SELECT COUNT(*) 
+                    FROM categorias 
+                    WHERE nombre_categoria = @Nombre AND estatus = 0
+                "
 
-                ' Insertar nueva categoría
-                Dim queryInsertar As String = "INSERT INTO categorias (fk_id_usuario_creador, nombre_categoria, fecha_creacion, estatus) VALUES (@Usuario, @Nombre, @Fecha, @Estatus)"
-                Using cmdInsertar As New SqlCommand(queryInsertar, con)
-                    cmdInsertar.Parameters.AddWithValue("@Usuario", 1)
-                    cmdInsertar.Parameters.AddWithValue("@Nombre", tipoCategoria)
-                    cmdInsertar.Parameters.AddWithValue("@Fecha", DateTime.Now)
-                    cmdInsertar.Parameters.AddWithValue("@Estatus", 0)
+                    Using cmdExiste As New SqlCommand(queryExiste, con)
+                        cmdExiste.Parameters.AddWithValue("@Nombre", nombreCategoria)
 
-                    cmdInsertar.ExecuteNonQuery()
-                End Using
+                        If Convert.ToInt32(cmdExiste.ExecuteScalar()) > 0 Then
+                            MostrarToastr("error", "La categoría ya existe.")
+                            LimpiarFormulario()
+                            RefrescarTabla()
+                            Return
+                        End If
+                    End Using
 
-                ' Limpiar y actualizar
-                txtCategoria.Text = ""
-                txtIdCategoria.Text = ""
-                CargarCategoria()
-                MostrarToastr("success", "Categoría guardada correctamente.")
-                ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-                UpdatePanel1.Update()
+                    ' Insertar
+                    Dim queryInsert As String = "
+                    INSERT INTO categorias (fk_id_usuario_creador, nombre_categoria, fecha_creacion, estatus)
+                    VALUES (@Usuario, @Nombre, @Fecha, @Estatus);
+                    SELECT SCOPE_IDENTITY();
+                "
+
+                    Using cmdInsert As New SqlCommand(queryInsert, con)
+                        cmdInsert.Parameters.AddWithValue("@Usuario", 1)
+                        cmdInsert.Parameters.AddWithValue("@Nombre", nombreCategoria)
+                        cmdInsert.Parameters.AddWithValue("@Fecha", DateTime.Now)
+                        cmdInsert.Parameters.AddWithValue("@Estatus", 0)
+
+                        Dim nuevoId As Integer = Convert.ToInt32(cmdInsert.ExecuteScalar())
+
+                        cargaCategoria(nuevoId)
+                        MostrarToastr("success", "Categoría guardada correctamente.")
+                    End Using
+
+                Else
+                    ' Actualizar
+                    Dim queryUpdate As String = "
+                    UPDATE categorias 
+                    SET nombre_categoria = @Nombre 
+                    WHERE id_categoria = @Id
+                "
+                    Using cmdUpdate As New SqlCommand(queryUpdate, con)
+                        cmdUpdate.Parameters.AddWithValue("@Nombre", nombreCategoria)
+                        cmdUpdate.Parameters.AddWithValue("@Id", idCategoria)
+
+                        If cmdUpdate.ExecuteNonQuery() > 0 Then
+                            MostrarToastr("success", "Categoría actualizada correctamente.")
+                            cargaCategoria(idCategoria)
+                            CargarUnidades(idCategoria)
+                        Else
+                            MostrarToastr("error", "No se encontró la categoría seleccionada.")
+                        End If
+                    End Using
+                End If
+
+                RefrescarTabla()
+
             Catch ex As Exception
-                MostrarToastr("error", "Error al guardar: " & ex.Message.Replace("'", ""))
+                MostrarToastr("error", "Error: " & ex.Message.Replace("'", ""))
             End Try
         End Using
     End Sub
@@ -134,7 +168,7 @@ Partial Class categoria
         ' Validar que haya seleccionado una categoría
         If String.IsNullOrEmpty(idCategoria) Then
             MostrarToastr("Error", "Debe seleccionar una categoría para eliminar.")
-            ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
+            RefrescarTabla()
             Return
         End If
 
@@ -150,7 +184,8 @@ Partial Class categoria
 
                     If cantidadUnidades > 0 Then
                         MostrarToastr("error", "No se puede eliminar la categoría porque está asignada a una o más unidades.")
-                        ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
+                        RefrescarTabla()
+                        CargarUnidades(idCategoria)
                         Return
                     End If
                 End Using
@@ -162,12 +197,10 @@ Partial Class categoria
                     Dim filasAfectadas As Integer = cmd.ExecuteNonQuery()
 
                     If filasAfectadas > 0 Then
-                        CargarCategoria()
+                        RefrescarTabla()
                         MostrarToastr("success", "Categoría eliminada correctamente.")
-                        txtCategoria.Text = ""
-                        txtIdCategoria.Text = ""
-                        ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-                        UpdatePanel1.Update()
+                        LimpiarFormulario()
+
                         btnEliminar.Enabled = False
                         btnGuardar.Text = "<i class='fas fa-save'></i> Guardar"
                         btnGuardar.CssClass = "btn btn-primary btn-flat btn-sm text-white"
@@ -185,62 +218,11 @@ Partial Class categoria
         End Using
     End Sub
 
-    Protected Sub btnActualizar_Click(sender As Object, e As EventArgs)
-        Dim idCategoria As String = txtIdCategoria.Text.Trim()
-        Dim nombreCategoria As String = txtCategoria.Text.Trim()
-
-        ' Validaciones
-        If String.IsNullOrEmpty(idCategoria) Then
-            MostrarToastr("error", "Debe seleccionar una categoría para actualizar.")
-            ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-            Return
-        End If
-
-        If String.IsNullOrEmpty(nombreCategoria) Then
-            MostrarToastr("error", "Debe ingresar un nombre de categoría.")
-            ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-            Return
-        End If
-
-
-        Using con As New SqlConnection(connectionString)
-            Try
-                con.Open()
-
-                ' Actualizar solo el campo de nombre_categoria
-                Dim query As String = "UPDATE categorias SET nombre_categoria = @Nombre WHERE id_categoria = @Id"
-                Using cmd As New SqlCommand(query, con)
-                    cmd.Parameters.AddWithValue("@Nombre", nombreCategoria)
-                    cmd.Parameters.AddWithValue("@Id", idCategoria)
-
-                    Dim filasAfectadas As Integer = cmd.ExecuteNonQuery()
-
-                    If filasAfectadas > 0 Then
-                        CargarCategoria()
-                        MostrarToastr("success", "Categoría actualizada correctamente.")
-                        txtCategoria.Text = ""
-                        txtIdCategoria.Text = ""
-                        ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-                        UpdatePanel1.Update()
-                        btnEliminar.Enabled = False
-                        btnGuardar.Text = "<i class='fas fa-save'></i> Guardar"
-                        btnGuardar.CssClass = "btn btn-primary btn-flat btn-sm text-white"
-                        btnGuardar.CommandName = ""
-
-                    Else
-                        MostrarToastr("error", "No se encontró la categoría seleccionada.")
-                    End If
-                End Using
-
-            Catch ex As Exception
-                MostrarToastr("error", "Error al actualizar: " & ex.Message.Replace("'", ""))
-            End Try
-        End Using
-
-
+    Private Sub LimpiarFormulario()
+        txtCategoria.Text = ""
+        txtIdCategoria.Text = ""
+        txtCategoria.Focus()
     End Sub
-
-
 
     ' Cargar categorías
     Private Sub CargarCategoria()
@@ -335,14 +317,13 @@ Partial Class categoria
         End Using
     End Sub
 
-
     ' Función reutilizable para mostrar Toastr
     Private Sub MostrarToastr(tipo As String, mensaje As String)
-        Dim script As String = $"toastr.{tipo}('{mensaje}');"
-        ScriptManager.RegisterStartupScript(Me, Me.GetType(), Guid.NewGuid().ToString(), script, True)
+        Dim script As String = $"setTimeout(function() {{ toastr.{tipo}('{mensaje.Replace("'", "\'")}'); }}, 100);"
+        ScriptManager.RegisterStartupScript(Me.Page, Me.Page.GetType(), Guid.NewGuid().ToString(), script, True)
     End Sub
 
-
+    'Al darle doble click se carga la informacional formualrio 
     Sub cargaCategoria(id_categoria As Integer)
         sqlMain.SelectCommand = "select id_categoria, nombre_categoria from categorias where id_categoria= '" & id_categoria & "'"
         Dim dv As DataView = DirectCast(sqlMain.Select(DataSourceSelectArguments.Empty), DataView)
@@ -350,6 +331,7 @@ Partial Class categoria
             txtCategoria.Text = drv("nombre_categoria").ToString
             txtIdCategoria.Text = drv("id_categoria").ToString
         Next
+        ' Cambiar el texto y acción del botón (modo actualizar)
         ' Cambiar el texto y acción del botón (modo actualizar)
         btnGuardar.Text = "<i class='fas fa-save'></i> Actualizar"
         btnGuardar.CssClass = "btn btn-primary btn-flat btn-sm text-white"

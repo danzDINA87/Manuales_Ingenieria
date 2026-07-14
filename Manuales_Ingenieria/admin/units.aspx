@@ -5,6 +5,7 @@
 <head runat="server">
     <meta charset="utf-8" />
     <title>Unidades - AdminMA</title>
+    <link rel="icon" type="image/png" href="source/img/ms-icon-144x144.png">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
@@ -18,9 +19,7 @@
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.5/css/dataTables.bootstrap5.min.css" />
     <link href="source/css/table-search.css" rel="stylesheet" />
     <link href="source/css/boton.css" rel="stylesheet" />
-       <link href="source/css/adminlte.min.css" rel="stylesheet" />
-
-
+    <link href="source/css/adminlte.min.css" rel="stylesheet" />
 </head>
 <body class="hold-transition sidebar-mini sidebar-collapse" onload="RunSearchTableJS()">
     <form id="form1" runat="server" enctype="multipart/form-data">
@@ -47,32 +46,32 @@
 
 
 
-               <aside class="main-sidebar sidebar-dark-primary elevation-4">
-           <a href="index.aspx" class="brand-link text-sm">
-               <img src="source/img/d_dina_logo.svg" alt="AdminLTE Logo" class="brand-image img-circle elevation-3" style="opacity: .8">
-               <span class="brand-text font-weight-light">Admin TI</span>
-           </a>
+            <aside class="main-sidebar sidebar-dark-primary elevation-4">
+                <a href="index.aspx" class="brand-link text-sm">
+                    <img src="source/img/d_dina_logo.svg" alt="AdminLTE Logo" class="brand-image img-circle elevation-3" style="opacity: .8">
+                    <span class="brand-text font-weight-light">Admin MA</span>
+                </a>
 
-           <div class="sidebar">
-               <div class="user-panel mt-3 pb-3 mb-3 d-flex">
-                   <div class="image">
-                       <img src="source/img/profile/1.jpg" class="img-circle elevation-2" alt="User Image">
-                   </div>
-                   <div class="info">
-                        <asp:Label ID="lblUsuario" runat="server" />
-                   </div>
-               </div>
-               <nav class="mt-2">
-                   <ul class="nav nav-pills nav-sidebar flex-column nav-compact nav-child-indent" data-widget="treeview" role="menu" data-accordion="false">      
-                       <!-- Side Menu -->
-                       <%=Session("SIDE_MENU")%>                        
-                       <!-- / Side Menu -->
-                   </ul>
-               </nav>
-           </div>
-       </aside>
+                <div class="sidebar">
+                    <div class="user-panel mt-3 pb-3 mb-3 d-flex">
+                        <div class="image">
+                            <img src="source/img/profile/1.jpg" class="img-circle elevation-2" alt="User Image">
+                        </div>
+                        <div class="info">
+                            <asp:Label ID="lblUsuario" runat="server" />
+                        </div>
+                    </div>
+                    <nav class="mt-2">
+                        <ul class="nav nav-pills nav-sidebar flex-column nav-compact nav-child-indent" data-widget="treeview" role="menu" data-accordion="false">
+                            <!-- Side Menu -->
+                            <%=Session("SIDE_MENU")%>
+                            <!-- / Side Menu -->
+                        </ul>
+                    </nav>
+                </div>
+            </aside>
 
-        
+
 
             <!-- Content Wrapper -->
             <div class="content-wrapper">
@@ -113,7 +112,7 @@
                                                                             ID Unidad
                                                                         </button>
                                                                     </span>
-                                                                    <asp:TextBox ID="txtIdUnidad" runat="server" CssClass="form-control" placeholder="id" MaxLength="100" ReadOnly="true"></asp:TextBox>
+                                                                    <asp:TextBox ID="txtIdUnidad" runat="server" CssClass="form-control" placeholder="id4444" MaxLength="100" ReadOnly="true"></asp:TextBox>
 
                                                                 </div>
                                                             </div>
@@ -130,7 +129,7 @@
                                                             <div class="col-md-8">
                                                                 <div class="input-group input-group-sm">
                                                                     <div class="input-group-prepend" onclick="$('#<%= txtUnidad.ClientID %>').focus();">
-                                                                        <span class="input-group-text">Nombre de unidad *</span>
+                                                                                        s      <span class="input-group-text">Nombre de unidad *</span>
                                                                     </div>
                                                                     <asp:TextBox ID="txtUnidad" runat="server" CssClass="form-control" placeholder="Ingrese el tipo de Unidad" MaxLength="100"></asp:TextBox>
                                                                 </div>
@@ -164,6 +163,7 @@
                                                             </div>
                                                         </div>
 
+
                                                         <div class="row mb-2">
                                                             <div class="col-md-8">
                                                                 <label class="form-label">Imagen</label>
@@ -176,22 +176,23 @@
                                                                 <!-- Imagen existente desde el servidor -->
                                                                 <asp:Image ID="imgServidor" runat="server"
                                                                     CssClass="img-thumbnail mt-2" Width="200" Visible="false" />
+
+                                                                <!-- Mensaje de sugerencia -->
+                                                                <small style="color: #555;">Se recomienda tamaño: 340x189 px</small>
                                                             </div>
                                                         </div>
                                                         <hr />
                                                         <!-- Botones adaptados del diseño original -->
 
-
-
                                                         <asp:LinkButton runat="server" ID="btnGuardar"
                                                             CssClass="btn btn-primary btn-flat btn-sm">
-                                                            <i class="fas fa-save"></i> Guardar
+                                                            <i class="fas fa-save"></i>Guardar
                                                         </asp:LinkButton>
 
                                                         <a href="units.aspx"
                                                             class="btn btn-info btn-flat btn-sm"
                                                             style="color: white;">
-                                                            <i class='fa fa-file'></i> Nuevo
+                                                            <i class='fa fa-file'></i>Nuevo
                                                         </a>
 
                                                         <asp:LinkButton ID="btnEliminar"
@@ -199,7 +200,7 @@
                                                             OnClick="btnEliminar_Click"
                                                             CssClass="btn btn-danger btn-flat btn-sm"
                                                             Enabled="false">
-                                                            <i class="fas fa-trash"></i> Eliminar
+                                                            <i class="fas fa-trash"></i>Eliminar
                                                         </asp:LinkButton>
                                                     </contenttemplate>
 
@@ -279,7 +280,8 @@
                                                         </tr>
                                                     </tfoot>
                                                 </table>
-                                            </div>
+           
+                </div>                                 </div>
 
                                         </div>
                                     </div>
@@ -290,12 +292,10 @@
                             </Triggers>
                         </asp:UpdatePanel>
                     </div>
-                </div>
 
             </div>
-           <!-- Footer -->
- <% Response.WriteFile("web_section/footer.html")%>
-
+            <!-- Footer -->
+            <% Response.WriteFile("web_section/footer.html")%>
         </div>
     </form>
 

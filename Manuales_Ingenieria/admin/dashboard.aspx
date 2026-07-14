@@ -5,8 +5,8 @@
 <html lang="es">
 <head runat="server">
     <meta charset="utf-8" />
-    <title>Categorias - AdminMA</title>
-
+    <title>Dashboard - AdminMA</title>
+        <link rel="icon" type="image/png" href="source/img/ms-icon-144x144.png">
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Font Awesome -->
@@ -56,7 +56,7 @@
             <aside class="main-sidebar sidebar-dark-primary elevation-4">
                 <a href="index.aspx" class="brand-link text-sm">
                     <img src="source/img/d_dina_logo.svg" alt="AdminLTE Logo" class="brand-image img-circle elevation-3" style="opacity: .8">
-                    <span class="brand-text font-weight-light">Admin TI</span>
+                    <span class="brand-text font-weight-light">Admin MA</span>
                 </a>
 
                 <div class="sidebar">
@@ -107,7 +107,7 @@
                                             <li class="nav-item">
                                                 <a class="nav-link active" id="worker-tab" data-bs-toggle="pill" href="#worker" role="tab" aria-controls="worker" aria-selected="true">Unidades Activas</a>
                                             </li>
-
+                                            ñ
                                         </ul>
                                         <div class="tab-content" id="custom-content-below-tabContent">
                                             <div class="tab-pane fade active show" id="worker" role="tabpanel" aria-labelledby="worker-tab">

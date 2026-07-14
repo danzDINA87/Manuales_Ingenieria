@@ -36,9 +36,12 @@ Public Class tipo_manual
         End If
     End Sub
 
+    'metodo Declare cerrar sesion
     Protected Sub btnCerrarSesion_Click(sender As Object, e As EventArgs)
         CerrarSesion() ' Llamamos al método que creamos
     End Sub
+
+    'metodo Declare cerrar sesion
     Public Sub CerrarSesion()
         ' Limpiar la sesión
         Session.Abandon()
@@ -51,73 +54,8 @@ Public Class tipo_manual
         Response.Redirect("~/logout.aspx")
     End Sub
 
-    Protected Sub btnGuardar_Click(sender As Object, e As EventArgs) Handles btnGuardar.Click
-        If btnGuardar.Text = "<i class='fas fa-save'></i> Actualizar" Then
-            ' Si el texto del botón es "Actualizar", llama al método de actualización
-            btnActualizar_Click(sender, e)
 
-        Else
-            ' Si el texto es "Guardar", ejecuta el guardado normal
-            GuardarTipo()
 
-        End If
-    End Sub
-
-    Private Sub GuardarTipo()
-        Dim tipoManual As String = txtTipoManual.Text.Trim()
-
-        If String.IsNullOrEmpty(tipoManual) Then
-            MostrarToastr("error", "Tipo de manual  no puede estar vacío.")
-            txtTipoManual.Focus()
-            CargarTipo()
-            ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-            Return
-        End If
-
-        Using con As New SqlConnection(connectionString)
-            Try
-                con.Open()
-
-                ' Verificar si la categoría ya existe
-                Dim queryVerificar As String = "SELECT COUNT(*) FROM tipo_manual WHERE tipo_manual = @Nombre AND estatus = 0"
-                Using cmdVerificar As New SqlCommand(queryVerificar, con)
-                    cmdVerificar.Parameters.AddWithValue("@Nombre", tipoManual)
-                    Dim existe As Integer = Convert.ToInt32(cmdVerificar.ExecuteScalar())
-
-                    If existe > 0 Then
-                        MostrarToastr("error", "Este tipo manual  ya existe. No se puede guardar.")
-                        txtTipoManual.Focus()
-                        txtTipoManual.Text = ""
-                        txtIdManual.Text = ""
-                        CargarTipo()
-                        ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-                        Return
-                    End If
-                End Using
-
-                ' Insertar nueva categoría
-                Dim queryInsertar As String = "INSERT INTO tipo_manual (fk_id_usuario_creador, tipo_manual, fecha_creacion, estatus) VALUES (@Usuario, @Nombre, @Fecha, @Estatus)"
-                Using cmdInsertar As New SqlCommand(queryInsertar, con)
-                    cmdInsertar.Parameters.AddWithValue("@Usuario", 1)
-                    cmdInsertar.Parameters.AddWithValue("@Nombre", tipoManual)
-                    cmdInsertar.Parameters.AddWithValue("@Fecha", DateTime.Now)
-                    cmdInsertar.Parameters.AddWithValue("@Estatus", 0)
-
-                    cmdInsertar.ExecuteNonQuery()
-                End Using
-
-                ' Limpiar y actualizar
-                txtTipoManual.Text = ""
-                txtIdManual.Text = ""
-                CargarTipo()
-                MostrarToastr("success", "Tipode Mnaual  guardado correctamente.")
-                ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-                UpdatePanel1.Update()
-            Catch ex As Exception
-                MostrarToastr("error", "Error al guardar: " & ex.Message.Replace("'", ""))
-            End Try
-        End Using
-    End Sub
 
     ' Método para eliminar (cambiar estatus a 1)
     Protected Sub btnEliminar_Click(sender As Object, e As EventArgs) Handles btnEliminar.Click
@@ -177,18 +115,20 @@ Public Class tipo_manual
         End Using
     End Sub
 
-    Protected Sub btnActualizar_Click(sender As Object, e As EventArgs)
+
+    Protected Sub btnGuardar_Click(sender As Object, e As EventArgs) Handles btnGuardar.Click
+        GuardarOActualizarTipoManual()
+    End Sub
+
+    Private Sub GuardarOActualizarTipoManual()
         Dim idTipoManual As String = txtIdManual.Text.Trim()
         Dim nombreManual As String = txtTipoManual.Text.Trim()
 
-        ' Validaciones
-        If String.IsNullOrEmpty(idTipoManual) Then
-            MostrarToastr("error", "Debe seleccionar un tipo de manual  para actualizar.")
-            Return
-        End If
-
-        If String.IsNullOrEmpty(nombreManual) Then
-            MostrarToastr("error", "Debe ingresar un nombre de Tipo de Manual .")
+        ' Validación del nombre
+        If String.IsNullOrWhiteSpace(nombreManual) Then
+            MostrarToastr("error", "El tipo de manual no puede estar vacío.")
+            txtTipoManual.Focus()
+            RefrescarTipoManual()
             Return
         End If
 
@@ -196,38 +136,70 @@ Public Class tipo_manual
             Try
                 con.Open()
 
-                ' Actualizar solo el campo de nombre_categoria
-                Dim query As String = "UPDATE tipo_manual  SET tipo_manual = @Nombre WHERE id = @Id"
-                Using cmd As New SqlCommand(query, con)
-                    cmd.Parameters.AddWithValue("@Nombre", nombreManual)
-                    cmd.Parameters.AddWithValue("@Id", idTipoManual)
 
-                    Dim filasAfectadas As Integer = cmd.ExecuteNonQuery()
+                If String.IsNullOrWhiteSpace(idTipoManual) Then
 
-                    If filasAfectadas > 0 Then
-                        CargarTipo()
-                        MostrarToastr("success", "Tipo de Manual actualizado correctamente.")
-                        txtIdManual.Text = ""
-                        txtTipoManual.Text = ""
-                        ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-                        UpdatePanel1.Update()
-                        btnGuardar.Text = "<i class='fas fa-save'></i> Guardar"
-                        btnGuardar.CssClass = "btn btn-primary btn-flat btn-sm text-white"
-                        btnGuardar.CommandName = ""
-                        btnEliminar.Enabled = False
 
-                    Else
-                        MostrarToastr("error", "No se encontró el tipo de manual  seleccionado.")
-                    End If
-                End Using
+                    ' Verificar existencia
+                    Dim queryVerificar As String = "SELECT COUNT(*) FROM tipo_manual WHERE tipo_manual = @Nombre AND estatus = 0"
+                    Using cmdVerificar As New SqlCommand(queryVerificar, con)
+                        cmdVerificar.Parameters.AddWithValue("@Nombre", nombreManual)
+                        If Convert.ToInt32(cmdVerificar.ExecuteScalar()) > 0 Then
+                            MostrarToastr("error", "Este tipo de manual ya existe.")
+                            txtTipoManual.Focus()
+                            txtTipoManual.Text = ""
+                            RefrescarTipoManual()
+                            Return
+                        End If
+                    End Using
+
+                    ' Insertar y obtener ID
+                    Dim queryInsertar As String = "
+                    INSERT INTO tipo_manual (fk_id_usuario_creador, tipo_manual, fecha_creacion, estatus) 
+                    VALUES (@Usuario, @Nombre, @Fecha, @Estatus);
+                    SELECT SCOPE_IDENTITY();"
+
+                    Using cmdInsertar As New SqlCommand(queryInsertar, con)
+                        cmdInsertar.Parameters.AddWithValue("@Usuario", 1)
+                        cmdInsertar.Parameters.AddWithValue("@Nombre", nombreManual)
+                        cmdInsertar.Parameters.AddWithValue("@Fecha", DateTime.Now)
+                        cmdInsertar.Parameters.AddWithValue("@Estatus", 0)
+
+                        Dim nuevoId As Integer = Convert.ToInt32(cmdInsertar.ExecuteScalar())
+                        cargaTipo(nuevoId)
+                        MostrarToastr("success", "Tipo de manual guardado correctamente.")
+                    End Using
+
+                Else
+
+                    Dim queryActualizar As String = "UPDATE tipo_manual SET tipo_manual = @Nombre WHERE id = @Id"
+                    Using cmdActualizar As New SqlCommand(queryActualizar, con)
+                        cmdActualizar.Parameters.AddWithValue("@Nombre", nombreManual)
+                        cmdActualizar.Parameters.AddWithValue("@Id", idTipoManual)
+
+                        Dim filasAfectadas As Integer = cmdActualizar.ExecuteNonQuery()
+                        If filasAfectadas > 0 Then
+                            MostrarToastr("success", "Tipo de manual actualizado correctamente.")
+                            CargarUnidades(idTipoManual)
+                            cargaTipo(idTipoManual)
+                        Else
+                            MostrarToastr("error", "No se encontró el tipo de manual seleccionado.")
+                        End If
+                    End Using
+                End If
+
+                ' Refrescar tabla y actualizar UI
+                RefrescarTipoManual()
 
             Catch ex As Exception
-                MostrarToastr("error", "Error al actualizar: " & ex.Message.Replace("'", ""))
+                MostrarToastr("error", "Error: " & ex.Message.Replace("'", ""))
             End Try
         End Using
-
-
     End Sub
+
+
+
+
     ' Cargar categorías
     Private Sub CargarTipo()
         Using con As New SqlConnection(connectionString)
@@ -311,6 +283,12 @@ Public Class tipo_manual
         End Using
     End Sub
 
+    Private Sub RefrescarTipoManual()
+        CargarTipo()
+        ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
+        UpdatePanel1.Update()
+    End Sub
+
 
     ' Función reutilizable para mostrar Toastr
     Private Sub MostrarToastr(tipo As String, mensaje As String)
@@ -318,7 +296,7 @@ Public Class tipo_manual
         ScriptManager.RegisterStartupScript(Me, Me.GetType(), Guid.NewGuid().ToString(), script, True)
     End Sub
 
-
+    'metodo para caragr la infromacion en los campos
     Sub cargaTipo(id As Integer)
         sqlMain.SelectCommand = "select id, tipo_manual from tipo_manual where id= '" & id & "'"
         Dim dv As DataView = DirectCast(sqlMain.Select(DataSourceSelectArguments.Empty), DataView)

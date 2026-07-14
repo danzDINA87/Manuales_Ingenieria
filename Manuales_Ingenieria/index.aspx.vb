@@ -33,9 +33,8 @@ Partial Class Index
                                 ' Guardamos también el nombre y correo del usuario logueado
                                 Session("nombreUsuario") = reader("nombre").ToString()
                                 Session("correoUsuario") = reader("correo").ToString()
-
                                 ' Redirigimos al módulo principal
-                                Response.Redirect("/admin/index.aspx")
+                                Response.Redirect("admin/index.aspx")
                             Else
                                 LimpiarCampos()
 

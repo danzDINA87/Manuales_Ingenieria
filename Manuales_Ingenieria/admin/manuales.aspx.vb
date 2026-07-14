@@ -52,126 +52,181 @@ Public Class manuales
         End If
     End Sub
 
-    ' Metodo para guardar o actualizar dependiendo la condicion 
     Protected Sub btnGuardar_Click(sender As Object, e As EventArgs) Handles btnGuardar.Click
-        If btnGuardar.Text = "<i class='fas fa-save'></i> Actualizar" Then
-            ' Si el texto del botón es "Actualizar", llama al método de actualización
-            btnActualizar_Click(sender, e)
-        Else
-            ' Si el texto es "Guardar", ejecuta el guardado normal
-            GuardarManuales()
-
-        End If
+        GuardarOActualizarManual()
     End Sub
-    'metodo guardar
-    Private Sub GuardarManuales()
 
-        Dim urlDocumento As String = String.Empty ' URL que se guardará en BD
+    Private Sub GuardarOActualizarManual()
+        Dim idManual As String = txtIdManual.Text.Trim()
         Dim manualId As Integer
         Dim unidadId As Integer
-
-        '  Ruta física dentro del proyecto (carpeta admin/imagenes)
+        Dim urlDocumento As String = String.Empty ' URL que se guardará en BD
         Dim rutaCarpeta As String = Server.MapPath("~/admin/documentos/")
 
-        Try
+        ' Validaciones
+        If Not ValidarCampos(unidadId, manualId) Then
+            CargarManuales()
+            ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
+            Return
+        End If
 
-            If fuDocumento.HasFile Then
-                Dim extension As String = Path.GetExtension(fuDocumento.FileName)
-                Dim nombreBase As String = "manual"
+        ' Subir archivo si hay uno nuevo
+        If fuDocumento.HasFile Then
+            Dim extension As String = Path.GetExtension(fuDocumento.FileName)
+            Dim nombreBase As String = "manual"
 
-                ' Buscar el número más alto en los archivos existentes
-                Dim archivosExistentes = Directory.GetFiles(rutaCarpeta, nombreBase & "*.*")
-                Dim maxNumero As Integer = 0
-                For Each archivo In archivosExistentes
-                    Dim nombreArchivo As String = Path.GetFileNameWithoutExtension(archivo)
-                    If nombreArchivo.StartsWith(nombreBase) Then
-                        Dim numeroStr As String = nombreArchivo.Substring(nombreBase.Length)
-                        Dim numero As Integer
-                        If Integer.TryParse(numeroStr, numero) AndAlso numero > maxNumero Then
-                            maxNumero = numero
-                        End If
+            ' Buscar el número más alto en los archivos existentes
+            Dim archivosExistentes = Directory.GetFiles(rutaCarpeta, nombreBase & "*.*")
+            Dim maxNumero As Integer = 0
+            For Each archivo In archivosExistentes
+                Dim nombreArchivo As String = Path.GetFileNameWithoutExtension(archivo)
+                If nombreArchivo.StartsWith(nombreBase) Then
+                    Dim numeroStr As String = nombreArchivo.Substring(nombreBase.Length)
+                    Dim numero As Integer
+                    If Integer.TryParse(numeroStr, numero) AndAlso numero > maxNumero Then
+                        maxNumero = numero
                     End If
-                Next
+                End If
+            Next
 
-                ' Crear el nuevo nombre usando el siguiente número
-                Dim nuevoNumero As Integer = maxNumero + 1
-                Dim nombreDocumento As String = nombreBase & nuevoNumero & extension
-                Dim rutaCompleta As String = Path.Combine(rutaCarpeta, nombreDocumento)
+            ' Crear nuevo nombre y guardar archivo
+            Dim nuevoNumero As Integer = maxNumero + 1
+            Dim nombreDocumento As String = nombreBase & nuevoNumero & extension
+            Dim rutaCompleta As String = Path.Combine(rutaCarpeta, nombreDocumento)
+            fuDocumento.SaveAs(rutaCompleta)
 
-                ' Guardar físicamente
-                fuDocumento.SaveAs(rutaCompleta)
+            ' Ruta relativa para la BD
+            urlDocumento = "documentos/" & nombreDocumento
+        End If
 
-                '  Ruta para guardar en la BD (relativa, visible por navegador)
-                urlDocumento = "/admin/documentos/" & nombreDocumento
-            End If
-
-
-            If String.IsNullOrEmpty(ddlUnidad.SelectedValue) Then
-                MostrarToastr("error", "Debe seleccionar una unidad.")
-                ddlUnidad.Focus()
-                CargarManuales()
-                ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-                Return
-            Else
-                unidadId = Convert.ToInt32(ddlUnidad.SelectedValue)
-            End If
-
-            If String.IsNullOrEmpty(ddlManual.SelectedValue) Then
-                MostrarToastr("error", "Debe seleccionar un tipo de manual .")
-                ddlManual.Focus()
-                CargarManuales()
-                ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-                Return
-            Else
-                manualId = Convert.ToInt32(ddlManual.SelectedValue)
-            End If
-
-            If String.IsNullOrEmpty(txtIdManual.Text) AndAlso Not fuDocumento.HasFile Then
-                MostrarToastr("error", "Debe seleccionar una documento .")
-                fuDocumento.Focus()
-                CargarManuales()
-                ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-                Return
-            End If
-
-
-
-
-            Using con As New SqlConnection(connectionString)
+        Using con As New SqlConnection(connectionString)
+            Try
                 con.Open()
 
 
+                If String.IsNullOrWhiteSpace(idManual) Then
 
-                ' Insertar registro
-                Dim queryInsertar As String = "
-                INSERT INTO manuales
-                    (fk_id_unidad,fk_id_tipo_manual,fk_id_usuario_creador, fecha_creacion, estatus, url)
-                VALUES 
-                    (@Unidad,@Manual, @Usuario, @Fecha, @Estatus, @Url)
-            "
+                    Dim queryInsertar As String = "
+                    INSERT INTO manuales
+                        (fk_id_unidad,fk_id_tipo_manual,fk_id_usuario_creador, fecha_creacion, estatus, url)
+                    VALUES 
+                        (@Unidad,@Manual, @Usuario, @Fecha, @Estatus, @Url);
+                    SELECT SCOPE_IDENTITY();"
 
-                Using cmdInsertar As New SqlCommand(queryInsertar, con)
-                    cmdInsertar.Parameters.AddWithValue("@Unidad", unidadId)
-                    cmdInsertar.Parameters.AddWithValue("@Manual", manualId)
-                    cmdInsertar.Parameters.AddWithValue("@Usuario", 1)
-                    cmdInsertar.Parameters.AddWithValue("@Fecha", DateTime.Now)
-                    cmdInsertar.Parameters.AddWithValue("@Estatus", 0)
-                    cmdInsertar.Parameters.AddWithValue("@Url", urlDocumento)
-                    cmdInsertar.ExecuteNonQuery()
-                End Using
-            End Using
-            MostrarToastr("success", "Manual  asignado  correctamente.")
-            LimpiarCampos()
-            CargarManuales()
-            ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
+                    Using cmdInsertar As New SqlCommand(queryInsertar, con)
+                        cmdInsertar.Parameters.AddWithValue("@Unidad", unidadId)
+                        cmdInsertar.Parameters.AddWithValue("@Manual", manualId)
+                        cmdInsertar.Parameters.AddWithValue("@Usuario", 1)
+                        cmdInsertar.Parameters.AddWithValue("@Fecha", DateTime.Now)
+                        cmdInsertar.Parameters.AddWithValue("@Estatus", 0)
+                        cmdInsertar.Parameters.AddWithValue("@Url", urlDocumento)
 
-        Catch ex As Exception
-            MostrarToastr("error", "Error al guardar: " & ex.Message.Replace("'", ""))
+                        Dim nuevoId As Integer = Convert.ToInt32(cmdInsertar.ExecuteScalar())
+                        cargarinformacion(nuevoId)
+                    End Using
 
-            CargarManuales()
-            ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-        End Try
+                    MostrarToastr("success", "Manual asignado correctamente.")
+
+                Else
+
+                    ' Verificar duplicados
+                    Dim validarQuery As String = "SELECT COUNT(*) FROM manuales 
+                                              WHERE fk_id_unidad = @Unidad 
+                                              AND fk_id_tipo_manual = @Manual 
+                                              AND id <> @Id 
+                                              AND estatus = 0"
+                    Using cmdValidar As New SqlCommand(validarQuery, con)
+                        cmdValidar.Parameters.AddWithValue("@Unidad", unidadId)
+                        cmdValidar.Parameters.AddWithValue("@Manual", manualId)
+                        cmdValidar.Parameters.AddWithValue("@Id", idManual)
+
+                        Dim existe As Integer = Convert.ToInt32(cmdValidar.ExecuteScalar())
+                        If existe > 0 Then
+                            MostrarToastr("error", "Ya existe un manual activo asignado a esta Unidad con el mismo tipo.")
+                            RefrescarTabla()
+                            Return
+                        End If
+                    End Using
+
+                    ' Actualizar registro
+                    Dim queryActualizar As String
+                    If Not String.IsNullOrEmpty(urlDocumento) Then
+                        queryActualizar = "UPDATE manuales 
+                                       SET fk_id_unidad = @Unidad, 
+                                           fk_id_tipo_manual  = @Manual,                              
+                                           url = @Url 
+                                       WHERE id = @Id"
+                    Else
+                        queryActualizar = "UPDATE manuales
+                                       SET fk_id_unidad = @Unidad, 
+                                           fk_id_tipo_manual  = @Manual     
+                                       WHERE id = @Id"
+                    End If
+
+                    Using cmdActualizar As New SqlCommand(queryActualizar, con)
+                        cmdActualizar.Parameters.AddWithValue("@Unidad", unidadId)
+                        cmdActualizar.Parameters.AddWithValue("@Manual", manualId)
+                        cmdActualizar.Parameters.AddWithValue("@Id", idManual)
+
+                        If Not String.IsNullOrEmpty(urlDocumento) Then
+                            cmdActualizar.Parameters.AddWithValue("@Url", urlDocumento)
+                        End If
+
+                        Dim filasAfectadas As Integer = cmdActualizar.ExecuteNonQuery()
+                        If filasAfectadas > 0 Then
+                            MostrarToastr("success", "Asignación de manual actualizada correctamente.")
+                            cargarinformacion(idManual)
+                        Else
+                            MostrarToastr("error", "No se encontró la unidad seleccionada.")
+                        End If
+                    End Using
+                End If
+
+                ' Refrescar tabla y UI
+                RefrescarTabla()
+            Catch ex As Exception
+                MostrarToastr("error", "Error: " & ex.Message.Replace("'", ""))
+                RefrescarTabla()
+            End Try
+        End Using
     End Sub
+
+    Private Sub RefrescarTabla()
+        CargarManuales()
+        ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
+        UpdatePanel1.Update()
+    End Sub
+
+    ' Método para validar campos obligatorios y asignar categoriaId
+    Private Function ValidarCampos(ByRef unidadId As Integer, ByRef manualId As Integer) As Boolean
+
+
+        If String.IsNullOrEmpty(ddlUnidad.SelectedValue) Then
+            MostrarToastr("error", "Debe seleccionar una unidad.")
+            ddlUnidad.Focus()
+            Return False
+        Else
+            unidadId = Convert.ToInt32(ddlUnidad.SelectedValue)
+        End If
+
+        If String.IsNullOrEmpty(ddlManual.SelectedValue) Then
+            MostrarToastr("error", "Debe seleccionar un tipo de manual .")
+            ddlManual.Focus()
+            Return False
+        Else
+            manualId = Convert.ToInt32(ddlManual.SelectedValue)
+        End If
+
+        If String.IsNullOrEmpty(txtIdManual.Text) AndAlso Not fuDocumento.HasFile Then
+            MostrarToastr("error", "Debe seleccionar una documento .")
+            fuDocumento.Focus()
+            Return False
+        End If
+
+
+        Return True ' Todo está correcto
+    End Function
+
     'Metodo eliminar
     Protected Sub btnEliminar_Click(sender As Object, e As EventArgs) Handles btnEliminar.Click
         Dim idManual As String = txtIdManual.Text.Trim()
@@ -362,163 +417,7 @@ Public Class manuales
         Dim script As String = $"setTimeout(function() {{ toastr.{tipo}('{mensaje.Replace("'", "\'")}'); }}, 100);"
         ScriptManager.RegisterStartupScript(Me.Page, Me.Page.GetType(), Guid.NewGuid().ToString(), script, True)
     End Sub
-    'Metodo actualizar
-    Protected Sub btnActualizar_Click(sender As Object, e As EventArgs)
-        Dim urlDocumento As String = String.Empty ' URL que se guardará en BD
-        Dim idManual As String = txtIdManual.Text.Trim()
-        Dim manualId As Integer
-        Dim unidadId As Integer
 
-        ' Ruta dentro del proyecto
-        Dim rutaCarpeta As String = Server.MapPath("~/admin/documentos/")
-
-        ' Validaciones
-        If String.IsNullOrEmpty(idManual) Then
-            MostrarToastr("error", "Debe seleccionar una asignacion para actualizar.")
-            CargarManuales()
-            ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-            Return
-        End If
-
-
-        If String.IsNullOrEmpty(ddlUnidad.SelectedValue) Then
-            CargarManuales()
-            ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-            MostrarToastr("error", "Debe seleccionar una Unidad.")
-            ddlUnidad.Focus()
-            Return
-        Else
-            unidadId = Convert.ToInt32(ddlUnidad.SelectedValue)
-        End If
-
-        If String.IsNullOrEmpty(ddlManual.SelectedValue) Then
-            CargarManuales()
-            ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-            MostrarToastr("error", "Debe seleccionar una tipo de manual.")
-            ddlManual.Focus()
-            Return
-        Else
-            manualId = Convert.ToInt32(ddlManual.SelectedValue)
-        End If
-
-
-        ' Si el usuario sube una nuevo doucmento 
-
-        If fuDocumento.HasFile Then
-            Dim extension As String = Path.GetExtension(fuDocumento.FileName)
-            Dim nombreBase As String = "manual"
-
-            ' Buscar el número más alto en los archivos existentes
-            Dim archivosExistentes = Directory.GetFiles(rutaCarpeta, nombreBase & "*.*")
-            Dim maxNumero As Integer = 0
-            For Each archivo In archivosExistentes
-                Dim nombreArchivo As String = Path.GetFileNameWithoutExtension(archivo)
-                If nombreArchivo.StartsWith(nombreBase) Then
-                    Dim numeroStr As String = nombreArchivo.Substring(nombreBase.Length)
-                    Dim numero As Integer
-                    If Integer.TryParse(numeroStr, numero) AndAlso numero > maxNumero Then
-                        maxNumero = numero
-                    End If
-                End If
-            Next
-
-            ' Crear el nuevo nombre usando el siguiente número
-            Dim nuevoNumero As Integer = maxNumero + 1
-            Dim nombreDocumento As String = nombreBase & nuevoNumero & extension
-            Dim rutaCompleta As String = Path.Combine(rutaCarpeta, nombreDocumento)
-
-            ' Guardar físicamente
-            fuDocumento.SaveAs(rutaCompleta)
-
-            '  Ruta para guardar en la BD (relativa, visible por navegador)
-            urlDocumento = "/admin/documentos/" & nombreDocumento
-        End If
-
-
-        ' Actualizar datos en BD
-
-
-        Using con As New SqlConnection(connectionString)
-                    Try
-                        con.Open()
-
-                Dim validarQuery As String = "SELECT COUNT(*) FROM manuales 
-                                          WHERE fk_id_unidad = @Unidad 
-                                          AND fk_id_tipo_manual = @Manual 
-                                          AND id <> @Id 
-                                          AND estatus = 0"
-
-                Using cmdValidar As New SqlCommand(validarQuery, con)
-                    cmdValidar.Parameters.AddWithValue("@Unidad", unidadId)
-                    cmdValidar.Parameters.AddWithValue("@Manual", manualId)
-                    cmdValidar.Parameters.AddWithValue("@Id", idManual)
-
-                    Dim existe As Integer = Convert.ToInt32(cmdValidar.ExecuteScalar())
-
-                    If existe > 0 Then
-
-                        MostrarToastr("error", "Ya existe un manual activo asignado a esta Unidad con el mismo tipo.")
-                        CargarManuales()
-                        ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-                        Return
-                    End If
-                End Using
-
-
-
-
-                ' Si se subió una nueva imagen, actualizar el campo url también
-                Dim query As String
-                        If Not String.IsNullOrEmpty(urlDocumento) Then
-                            query = "UPDATE manuales 
-                     SET fk_id_unidad = @Unidad, 
-                         fk_id_tipo_manual  = @Manual,                              
-                         url = @Url 
-                     WHERE id = @Id"
-                        Else
-                            query = "UPDATE manuales
-                     SET fk_id_unidad = @Unidad, 
-                         fk_id_tipo_manual  = @Manual     
-                     WHERE id = @Id"
-                        End If
-
-                        Using cmd As New SqlCommand(query, con)
-                            cmd.Parameters.AddWithValue("@Unidad", unidadId)
-                            cmd.Parameters.AddWithValue("@Manual", manualId)
-                            cmd.Parameters.AddWithValue("@Id", idManual)
-
-                            If Not String.IsNullOrEmpty(urlDocumento) Then
-                                cmd.Parameters.AddWithValue("@Url", urlDocumento)
-                            End If
-
-                            Dim filasAfectadas As Integer = cmd.ExecuteNonQuery()
-
-                            If filasAfectadas > 0 Then
-                                MostrarToastr("success", "Asignación de manual actualizada correctamente.")
-                                CargarManuales()
-                                ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-                                UpdatePanel1.Update()
-                                pdfVistaPrevia.Style("display") = "none"
-                                btnEliminar.Enabled = False
-                                btnGuardar.Text = "<i class='fas fa-save'></i> Guardar"
-                                btnGuardar.CssClass = "btn btn-primary btn-flat btn-sm text-white"
-                                btnGuardar.CommandName = ""
-                                LimpiarCampos()
-                            Else
-                                MostrarToastr("error", "No se encontró la unidad seleccionada.")
-                                ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-                                CargarManuales()
-                            End If
-                        End Using
-
-                    Catch ex As Exception
-                        MostrarToastr("error", "Error al actualizar: " & ex.Message.Replace("'", ""))
-                        ScriptManager.RegisterStartupScript(UpdatePanel1, Me.GetType(), "", "RunSearchTableJS();", True)
-                        CargarManuales()
-                    End Try
-                End Using
-
-    End Sub
     'metodo limpiar campos
     Private Sub LimpiarCampos()
 
