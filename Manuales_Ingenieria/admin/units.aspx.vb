@@ -303,7 +303,7 @@ Public Class units
     End Function
 
 
-    'carga Declare elementos en el campo categoria
+    'carga Declare elementos en el campo categoriafsdfsfdsfsdfds
     Private Sub CargarCategorias()
         Using con As New SqlConnection(connectionString)
             con.Open()
@@ -320,7 +320,7 @@ Public Class units
         ddlCategoria.Items.Insert(0, New ListItem("-Seleccione-", "")) 'opción por defecto
     End Sub
 
-    ' Cargar Unidades a la tabla del modal 
+    ' Cargar Unidades a la tabla del modal dsafddsfsdf
 
     Private Sub CargarUnidades()
         Using con As New SqlConnection(connectionString)
@@ -361,7 +361,7 @@ Public Class units
         End Using
     End Sub
 
-    'metedo para caragr los manuales asigandos a esa unidad 
+    'metedo para caragr los manuales asigandos a esa unidad sdsdsfssgsg
     Private Sub CargarManuales(Optional idUnidad As Integer = 0)
         Using con As New SqlConnection(connectionString)
             ' Consulta con filtro por unidad
@@ -430,7 +430,7 @@ Public Class units
         ScriptManager.RegisterStartupScript(Me.Page, Me.Page.GetType(), Guid.NewGuid().ToString(), script, True)
     End Sub
 
-    'metododo para al darle doble click se carga la informacion en el formualrio 
+    'metododo para al darle doble click se carga la informacion en el formualrio ffsgsdggsdgdsgs
 
     Sub cargarinformacion(id As Integer)
         sqlMain.SelectCommand = "SELECT id, fk_id_categoria, nombre_unidad, slogan, url FROM unidades WHERE id = '" & id & "'"
@@ -453,7 +453,7 @@ Public Class units
                 imgServidor.Visible = False
             End If
         Next
-        ' Cambiar el texto y acción del botón (modo actualizar)
+        ' Cambiar el texto y acción del botón (modo actualizar) hsadkjakfsaff
         btnGuardar.Text = "<i class='fas fa-save'></i> Actualizar"
         btnGuardar.CssClass = "btn btn-primary btn-flat btn-sm text-white"
         btnGuardar.CommandName = "Actualizar"
